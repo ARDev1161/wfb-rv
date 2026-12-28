@@ -45,6 +45,7 @@ are in the docs.
 | [docs/architecture.md](docs/architecture.md) | processes, wfb-ng streams, ports, board boot |
 | [docs/security.md](docs/security.md) | encryption, keys, ssh |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | known pitfalls and how to get around them |
+| [docs/fc-link.md](docs/fc-link.md) | flight controller link: MSP / CRSF modes, ground OSD (design, not implemented yet) |
 
 ## Quick start
 
