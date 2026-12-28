@@ -18,7 +18,7 @@ in the core) over one UART, so that:
 | `fcbridge` daemon (`air/fcbridge/fcbridge.c`): UART at any baud (termios2), both backends, pilot/AI UDP, telemetry + OSD out | done; tested against a fake FC on the PC and over the radio |
 | Board integration: `S97fcbridge`, `FC_*` in `wfb.conf`, wfb-ng streams 0xc1 / 0x41 in `S95wfb`, UART3/UART4 in the DTS | done; UARTs need the rebuilt firmware (not flashed yet) |
 | PC side: `gs/fc_rc.py` (radio as USB joystick → RC), `gs/fc_telem.py` (telemetry, OSD forwarding), streams in `gs/wfb-gs.sh` | done |
-| OSD renderer on the PC | to do |
+| OSD renderer on the PC (`gs/view_osd.py`, `gs/osd_model.py`): video + DisplayPort grid via GStreamer `cairooverlay`, text mode or a font sheet | done; model unit-tested, rendering checked on snapshots and the live video |
 | Test with a real Betaflight FC | to do (needs `version`, `get msp_override`, `serial` from the FC) |
 
 `air/fcbridge/fcbridge_test.sh` runs the unit tests (ASan/UBSan). They were mutation-checked:
@@ -57,8 +57,30 @@ PC (with `sudo gs/wfb-gs.sh` running):
 ```bash
 gs/fc_rc.py --show                       # find out which joystick axis carries which channel
 gs/fc_rc.py --map 0,1,2,3,4,5,6,7        # pilot RC over wfb-ng, 50 Hz
-gs/fc_telem.py                           # FC telemetry, one status line per second
+gs/fc_telem.py                           # FC telemetry, one status line per second; forwards OSD to :5632
+gs/view_osd.py h265                      # video with the FC's OSD on top (instead of gs/view.sh)
 ```
+
+### OSD renderer
+
+![OSD in text mode over a test picture (layout from the fake FC)](img/osd-text-mode.png)
+
+`gs/view_osd.py` decodes the video like `gs/view.sh` and draws the DisplayPort grid on every frame
+with cairo (`cairooverlay`). Writes go to a back buffer and appear on "draw", as on the FC;
+the grid starts at 53×20 (Betaflight HD) and grows if the FC writes outside it.
+
+- **Text mode** (default): printable characters plus approximations of Betaflight's symbols
+  (battery, volt, amp, timers, RSSI, …) in a monospace font with an outline; colour by font page
+  (normal white, info cyan, warning yellow, critical red); blinking attribute honoured.
+- **Font sheet**: `--font sheet.png --glyph 24x36 --font-cols 16` draws the real glyphs
+  (index = page × 256 + code, falling back to page 0 if the sheet has fewer pages). No font is
+  shipped here; use a Betaflight HD font sheet you are allowed to use.
+- `--no-video` draws the OSD on a black canvas; `--test --snapshot f.png` renders one frame of a
+  test picture with the current OSD (used for checking).
+- When no OSD arrives for 2 s it shows a small "no OSD" hint.
+
+Needs python3-gi (GStreamer bindings) and pycairo on the PC. `gs/test_osd_model.py` tests the
+screen model (draw/clear semantics, attributes, MSPv1/v2, bad checksums, canvas growth).
 
 AI programs on the board send `RC` packets (`air/fcbridge/fc_wire.h`) to `FC_AI_ADDR`
 (127.0.0.1:5621) and read telemetry lines from `FC_AI_TM_ADDR` (127.0.0.1:5624).

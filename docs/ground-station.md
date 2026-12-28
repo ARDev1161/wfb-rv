@@ -95,6 +95,10 @@ moving objects until the next keyframe while `wfb_rx` reported `lost 0`.
 
 Any other RTP H.265 player listening on UDP 5600 works too.
 
+With a flight controller attached (`FC_LINK` on the board), `gs/view_osd.py h265` shows the same
+video with the FC's OSD drawn on top, and `gs/fc_telem.py` prints the telemetry (and forwards the
+OSD to the viewer) — see [fc-link.md](fc-link.md).
+
 ## ssh to the board
 
 ```bash

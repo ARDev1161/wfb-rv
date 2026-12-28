@@ -3,6 +3,8 @@
 
     gs/fc_telem.py [--port 5631] [--osd-forward 127.0.0.1:5632] [--raw]
 
+OSD packets go to gs/view_osd.py (default 127.0.0.1:5632); --osd-forward '' turns that off.
+
 Receives what the downlink wfb_rx forwards (gs/wfb-gs.sh): "tm ..." telemetry lines and "OSD" +
 MSP DisplayPort packets. Prints a compact status line per second (or every line with --raw) and
 can forward the OSD packets unchanged to an OSD renderer. Standard library only.
@@ -15,7 +17,8 @@ import time
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=5631)
-    ap.add_argument("--osd-forward", default="", help="host:port to forward OSD packets to")
+    ap.add_argument("--osd-forward", default="127.0.0.1:5632",
+                    help="host:port to forward OSD packets to (gs/view_osd.py), empty = off")
     ap.add_argument("--raw", action="store_true", help="print every telemetry line")
     a = ap.parse_args()
 

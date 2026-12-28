@@ -89,11 +89,26 @@ class FakeFC:
                     self._parse_crsf()
             if self.mode == "msp" and time.monotonic() - last_osd > 0.1:
                 last_osd = time.monotonic()
-                # DisplayPort: clear, write "BAT 16.8V" at row 1 col 2, draw
-                self._write(msp_frame(182, bytes([2])) +
-                            msp_frame(182, bytes([3, 1, 2, 0]) + b"BAT 16.8V") +
-                            msp_frame(182, bytes([4])))
+                self._write(self._osd_screen())
             time.sleep(0.002)
+
+    @staticmethod
+    def _osd_screen():
+        # DisplayPort, Betaflight-like HD layout (53x20): clear, writes, draw
+        def w(row, col, attr, text):
+            return msp_frame(182, bytes([3, row, col, attr]) + text)
+        secs = int(time.monotonic()) % 3600
+        return (msp_frame(182, bytes([2])) +
+                w(1, 2, 0, b"BAT 16.8V") +                       # plain text (tests look for this)
+                w(0, 1, 0, b"\x97 16.8\x06") +                   # main battery symbol, volts
+                w(0, 44, 0, b"\x9c %02d:%02d" % (secs // 60, secs % 60)) +   # fly time
+                w(18, 1, 0, b"\x01 99") +                         # RSSI
+                w(18, 24, 0, b"ANGLE") +
+                w(18, 44, 0, b"12.3\x9a") +                       # amps
+                w(9, 26, 0, b"+") +                               # crosshair
+                w(3, 20, 2 | 0x40, b"LOW BATTERY") +              # warning page, blinking
+                w(19, 23, 3, b"FAILSAFE") +                       # critical page
+                msp_frame(182, bytes([4])))
 
     def _write(self, b):
         try:
