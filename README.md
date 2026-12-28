@@ -45,7 +45,7 @@ are in the docs.
 | [docs/architecture.md](docs/architecture.md) | processes, wfb-ng streams, ports, board boot |
 | [docs/security.md](docs/security.md) | encryption, keys, ssh |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | known pitfalls and how to get around them |
-| [docs/fc-link.md](docs/fc-link.md) | flight controller link: MSP / CRSF modes, ground OSD (design, not implemented yet) |
+| [docs/fc-link.md](docs/fc-link.md) | flight controller link: MSP / CRSF modes, pilot RC and AI over wfb-ng, telemetry, OSD |
 
 ## Quick start
 
@@ -80,6 +80,7 @@ air/                 board software
   fetch.sh             fetch wfb-ng 26.11 and svpcom/rtl8812au v5.2.20 into third_party/
   build.sh             cross-build 8812au.ko, wfb_*, wfb_video into build/air/ (in Docker)
   video/               wfb_video: camera → H.265 → RTP, adaptive link (abr*.c), unit test
+  fcbridge/            flight-controller link: MSP / CRSF, pilot + AI arbitration, tests, fake FC
 sdk/                 everything installed into the Luckfox SDK (apply.sh copies it)
   apply.sh             install into the SDK and select the board
   kernel/              DTS (USB host) and kernel config fragment (cfg80211, TUN)
@@ -100,3 +101,10 @@ build/, third_party/ (not in git) build output and fetched sources
 - [svpcom/wfb-ng](https://github.com/svpcom/wfb-ng) `wfb-ng-26.11` (same version on the board and the PC)
 - [svpcom/rtl8812au](https://github.com/svpcom/rtl8812au) `v5.2.20` (board and PC)
 - PC it was tested on: Manjaro, kernel 6.18, GStreamer with nvh265dec
+
+## License
+
+Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): free for personal,
+hobby, research, educational and other noncommercial use. **Commercial use requires a separate
+paid license** — see [COMMERCIAL.md](COMMERCIAL.md). Third-party components keep their own
+licenses ([THIRD_PARTY.md](THIRD_PARTY.md)); firmware images contain GPL software.
