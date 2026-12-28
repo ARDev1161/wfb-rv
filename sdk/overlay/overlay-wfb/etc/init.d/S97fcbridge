@@ -1,0 +1,40 @@
+#!/bin/sh
+# Flight controller link (fcbridge). Settings: FC_* in /etc/wfb/wfb.conf, overrides in
+# /userdata/wfb/wfb.conf. Radio streams are started by S95wfb. Log: /tmp/fcbridge.log
+
+CONF=/etc/wfb/wfb.conf
+USER_CONF=/userdata/wfb/wfb.conf
+PID=/var/run/wfb/fcbridge.pid
+LOG=/tmp/fcbridge.log
+
+[ -f "$CONF" ] && . "$CONF"
+[ -f "$USER_CONF" ] && . "$USER_CONF"
+
+start() {
+	case "${FC_LINK:-off}" in
+	msp|crsf) ;;
+	*) echo "fcbridge: FC_LINK=${FC_LINK:-off}, not started"; return 0 ;;
+	esac
+	mkdir -p /var/run/wfb
+	args="-m $FC_LINK -d $FC_UART -u 127.0.0.1:5620 -t 127.0.0.1:5623 -a $FC_AI_ADDR"
+	args="$args -s ${FC_AI_SWITCH_CH:-0} -k ${FC_AI_CHANNELS:-1,2,4} -A ${FC_ARM_CH:-5} -S ${FC_AI_SWITCH_SRC:-fc}"
+	[ -n "$FC_BAUD" ] && args="$args -b $FC_BAUD"
+	[ -n "$FC_RATE" ] && args="$args -r $FC_RATE"
+	[ -n "$FC_OSD_UART" ] && args="$args -o $FC_OSD_UART"
+	[ -n "$FC_AI_TM_ADDR" ] && args="$args -T $FC_AI_TM_ADDR"
+	[ "${FC_AI_HOLD:-0}" = 1 ] && args="$args -H"
+	start-stop-daemon -S -b -m -p "$PID" -x /bin/sh -- -c "exec /usr/bin/fcbridge $args >>$LOG 2>&1"
+	echo "fcbridge: started ($FC_LINK on $FC_UART, log $LOG)"
+}
+
+stop() {
+	[ -f "$PID" ] && start-stop-daemon -K -q -p "$PID"
+	rm -f "$PID"
+}
+
+case "$1" in
+start) start ;;
+stop) stop ;;
+restart) stop; sleep 1; start ;;
+*) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

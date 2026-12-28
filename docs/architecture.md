@@ -10,6 +10,7 @@
 | `S50usbdevice` | overlay | disabled: USB-C is a host port, adbd would only cost ~10 MB |
 | `S95wfb` | overlay | cfg80211 + `8812au.ko` (with the TX power index), monitor mode, channel, TX power, then the wfb-ng processes below |
 | `S96video` | overlay | starts `wfb_video` with the camera and adaptive-link options from `wfb.conf` |
+| `S97fcbridge` | overlay | starts `fcbridge` when `FC_LINK` is `msp` or `crsf` |
 
 Why `S21appinit` is replaced: both `rkipc` (its network module) and `insmod_wifi.sh` →
 `rkwifi_server` start `wpa_supplicant` + `udhcpc` on any `wlan0` they see, which flips the 8812 out
@@ -26,6 +27,8 @@ of monitor mode. `rkipc` also holds the camera and ~9 MB of RAM.
 | `wfb_rx` tunnel | 0xa0 in | → udp 127.0.0.1:5800 | ~1.8 MB |
 | `wfb_tun` | — | `wfb-tun` 10.5.0.2/24, udp 5800/5801 | ~0.5 MB |
 | `sshd` | — | tcp :22 (reachable through the tunnel) | ~0.8 MB + per session |
+| `fcbridge` (`FC_LINK` ≠ off) | — | UART3; pilot RC udp :5620, AI udp :5621, telemetry/OSD → udp :5623 | <1 MB |
+| `wfb_rx` / `wfb_tx` FC link (`FC_LINK` ≠ off) | 0xc1 in / 0x41 out | → udp :5620 / in udp :5623 | ~1.8 / ~1.4 MB |
 
 The low-rate receivers run with `wfb_rx -R 131072`: libpcap's default 2 MB capture ring made each
 `wfb_rx` ~5 MB RSS. The capture filter is per link id + stream in the kernel, so the small ring is
@@ -39,6 +42,8 @@ enough.
 | 0x20 | board → PC | IP tunnel | MCS1, 1/2 |
 | 0xa0 | PC → board | IP tunnel | MCS0, 1/3, copies 3 ms apart |
 | 0xc0 | PC → board | adaptive-link reports | MCS0, 1/3, copies 3 ms apart |
+| 0xc1 | PC → board | pilot RC for the flight controller | MCS0, 1/3, copies 3 ms apart |
+| 0x41 | board → PC | FC telemetry + OSD (DisplayPort) | MCS1, 1/2 |
 
 0x00 / 0x20 / 0xa0 are the stock wfb-ng video and tunnel streams; 0xc0 is unused in stock wfb-ng.
 All streams share the link id and the keys.

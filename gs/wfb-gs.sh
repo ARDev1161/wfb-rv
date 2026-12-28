@@ -78,6 +78,18 @@ if [ "${GS_TUN_ENABLE:-0}" = 1 ]; then
 	"$BIN/wfb_tun" -t "$GS_TUN_IF" -a "$GS_TUN_ADDR" -c 127.0.0.1 -u 5801 -l 5800 -T 5 >>"$TUNLOG" 2>&1 &
 	echo "tunnel: $GS_TUN_IF $GS_TUN_ADDR -> ssh root@${GS_TUN_ADDR%.*}.2 (log $TUNLOG)"
 fi
+
+# flight controller link: pilot RC up (gs/fc_rc.py -> udp GS_FC_RC_PORT), telemetry/OSD down
+if [ "${GS_FC_ENABLE:-0}" = 1 ]; then
+	FCLOG=/tmp/wfb-gs-fc.log
+	: >"$FCLOG"
+	"$BIN/wfb_tx" -p "$((GS_FC_STREAM_UP))" -u "$GS_FC_RC_PORT" -K "$GS_KEY" \
+		-B "$GS_BANDWIDTH" -G long -S 1 -L 1 -M "$GS_FC_MCS" -k 1 -n "${GS_FC_FEC_N:-2}" \
+		-F "${GS_FC_FEC_DELAY_US:-0}" -i "$((GS_LINK_ID))" -l 1000 "$WLAN" >>"$FCLOG" 2>&1 &
+	"$BIN/wfb_rx" -p "$((GS_FC_STREAM_DOWN))" -c 127.0.0.1 -u "$GS_FC_TM_PORT" -K "$GS_KEY" \
+		-i "$((GS_LINK_ID))" -l 1000 "$WLAN" >/dev/null 2>>"$FCLOG" &
+	echo "fc link: RC udp :$GS_FC_RC_PORT -> $GS_FC_STREAM_UP, $GS_FC_STREAM_DOWN -> udp :$GS_FC_TM_PORT (gs/fc_rc.py, gs/fc_telem.py)"
+fi
 "$BIN/wfb_rx" -p "$GS_VIDEO_STREAM" -c "$GS_VIDEO_HOST" -u "$GS_VIDEO_PORT" \
 	-K "$GS_KEY" -i "$((GS_LINK_ID))" -l "$GS_ABR_INTERVAL_MS" "$WLAN" |
 	python3 -u "$REPO/gs/abr_feedback.py" --port "$GS_ABR_PORT"

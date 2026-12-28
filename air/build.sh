@@ -61,6 +61,11 @@ for d in "" uAPI2 common xcore algos iq_parser iq_parser_v2 smartIr; do RKAIQ_IN
 	-lrockit -lrkaiq -lrockchip_mpp -lrga -lpthread -lm -lstdc++ -Wl,--as-needed
 "${KCROSS}strip" "$OUT/bin/wfb_video"
 
+echo "=== fcbridge"
+"${KCROSS}gcc" -O2 -Wall -Wextra -o "$OUT/bin/fcbridge" \
+	"$REPO"/air/fcbridge/{fcbridge,crsf,msp,mux,uart}.c -lm
+"${KCROSS}strip" "$OUT/bin/fcbridge"
+
 echo "=== result"
 ls -la "$OUT/lib/modules" "$OUT/bin"
 file "$OUT/bin/wfb_tx" "$OUT/lib/modules/8812au.ko"

@@ -96,6 +96,19 @@ start_tunnel() {
 	log "tunnel: $WFB_TUN_IF $WFB_TUN_ADDR (streams $WFB_TUN_STREAM_TX out / $WFB_TUN_STREAM_RX in)"
 }
 
+# flight controller link streams: pilot RC in -> fcbridge (udp 5620), telemetry/OSD out (udp 5623)
+start_fc() {
+	case "${FC_LINK:-off}" in msp|crsf) ;; *) return 0 ;; esac
+	start-stop-daemon -S -b -m -p "$PIDDIR/rx_fc.pid" -x /usr/bin/wfb_rx -- \
+		-p "$((FC_STREAM_UP))" -c 127.0.0.1 -u 5620 -K "$KEY" \
+		-i "$((WFB_LINK_ID))" -l 1000 -R "$RX_SMALL_BUF" "$WLAN"
+	start-stop-daemon -S -b -m -p "$PIDDIR/tx_fc.pid" -x /usr/bin/wfb_tx -- \
+		-p "$((FC_STREAM_DOWN))" -u 5623 -K "$KEY" \
+		-B "$WFB_BANDWIDTH" -G "$WFB_GI" -S "$WFB_STBC" -L "$WFB_LDPC" -M "${FC_MCS:-1}" \
+		-k 1 -n 2 -i "$((WFB_LINK_ID))" -l 1000 "$WLAN"
+	log "fc link streams: $FC_STREAM_UP in -> udp 5620, udp 5623 -> $FC_STREAM_DOWN out"
+}
+
 stop_all() {
 	for p in "$PIDDIR"/tx_*.pid "$PIDDIR"/rx_*.pid "$PIDDIR"/tun_*.pid; do
 		[ -f "$p" ] || continue
@@ -113,6 +126,7 @@ start)
 	start_video
 	start_abr
 	start_tunnel
+	start_fc
 	;;
 stop)
 	stop_all

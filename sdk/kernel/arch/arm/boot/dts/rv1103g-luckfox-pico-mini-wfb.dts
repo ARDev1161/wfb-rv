@@ -18,3 +18,18 @@
 &usbdrd_dwc3 {
 	dr_mode = "host";
 };
+
+/**********UART**********/
+/* flight controller link (air/fcbridge): UART3_M1 TX GPIO1_D0 / RX GPIO1_D1 -> /dev/ttyS3 */
+&uart3 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart3m1_xfer>;
+};
+
+/* second FC UART (mode B: MSP DisplayPort OSD): UART4_M1 TX GPIO1_C5 / RX GPIO1_C4 -> /dev/ttyS4 */
+&uart4 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart4m1_xfer>;
+};

@@ -61,6 +61,23 @@ Overrides: `/userdata/wfb/wfb.conf`, same shell syntax, sourced after the defaul
 | `WFB_TUN_STREAM_TX` / `_RX` | 0x20 / 0xa0 | stock wfb-ng tunnel streams (drone→gs / gs→drone) |
 | `WFB_TUN_MCS` | 1 | fixed MCS of the board's tunnel transmitter |
 
+### Flight controller link (see [fc-link.md](fc-link.md))
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `FC_LINK` | off | `msp` (mode A, companion) / `crsf` (mode B, receiver) / `off` |
+| `FC_UART` | /dev/ttyS3 | UART3_M1 (TX GPIO1_D0, RX GPIO1_D1) |
+| `FC_BAUD` | (empty) | 115200 for msp, 420000 for crsf |
+| `FC_OSD_UART` | (empty) | mode B: second UART with MSP DisplayPort, e.g. /dev/ttyS4 |
+| `FC_RATE` | (empty) | RC frames/s to the FC: 50 (msp) / 100 (crsf) |
+| `FC_AI_SWITCH_CH` | 0 | 1-based switch channel that enables AI; 0 = AI never |
+| `FC_AI_SWITCH_SRC` | fc | mode A: read the switch from the FC's receiver (`fc`) or the pilot (`pilot`) |
+| `FC_AI_CHANNELS` | 1,2,4 | channels AI may drive (AETR roll, pitch, yaw); never the arm or switch channel |
+| `FC_ARM_CH` | 5 | arm channel (AUX1), never driven by AI |
+| `FC_AI_HOLD` | 0 | mode B: 1 = an enabled AI keeps flying when the pilot link drops |
+| `FC_AI_ADDR` / `FC_AI_TM_ADDR` | 127.0.0.1:5621 / :5624 | AI RC input / telemetry copy |
+| `FC_STREAM_UP` / `FC_STREAM_DOWN` / `FC_MCS` | 0xc1 / 0x41 / 1 | radio streams and downlink MCS |
+
 ## PC: `gs/gs.conf`
 
 Sourced by `gs/wfb-gs.sh` and `gs/selftest-hwsim.sh`. If `keys/link.conf` exists, its `LINK_ID`
@@ -82,6 +99,11 @@ replaces `GS_LINK_ID`.
 | `GS_TUN_IF` / `GS_TUN_ADDR` | gs-wfb / 10.5.0.1/24 | PC side of the tunnel |
 | `GS_TUN_STREAM_TX` / `_RX` | 0xa0 / 0x20 | gs→drone / drone→gs |
 | `GS_TUN_MCS`, `GS_TUN_FEC_N`, `GS_TUN_FEC_DELAY_US` | 0, 3, 3000 | robust uplink (see [troubleshooting.md](troubleshooting.md)) |
+
+| `GS_FC_ENABLE` | 1 | start the flight-controller link streams |
+| `GS_FC_STREAM_UP` / `_DOWN` | 0xc1 / 0x41 | must match `FC_STREAM_*` on the board |
+| `GS_FC_RC_PORT` / `GS_FC_TM_PORT` | 5630 / 5631 | `gs/fc_rc.py` sends here / `gs/fc_telem.py` listens here |
+| `GS_FC_MCS`, `GS_FC_FEC_N`, `GS_FC_FEC_DELAY_US` | 0, 3, 3000 | robust uplink for pilot RC |
 
 Viewer: `LATENCY=<ms> gs/view.sh` (jitter buffer, default 100).
 
