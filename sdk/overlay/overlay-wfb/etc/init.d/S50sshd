@@ -1,0 +1,45 @@
+#!/bin/sh
+# sshd for the radio tunnel (10.5.0.2): keys only, root via key only.
+# Persistent state on /userdata (survives tools/flash.sh):
+#   /userdata/ssh/authorized_keys      (tools/push-key.sh)
+#   /userdata/ssh/ssh_host_ed25519_key (made on first boot; the image carries no host key we use)
+
+[ -x /usr/sbin/sshd ] || exit 0
+D=/userdata/ssh
+umask 077
+
+start() {
+	chown root:root /var/empty
+	# /userdata is mounted by S20linkmount
+	mkdir -p "$D"
+	chmod 700 "$D"
+	[ -s "$D/ssh_host_ed25519_key" ] || /usr/bin/ssh-keygen -q -t ed25519 -N '' -f "$D/ssh_host_ed25519_key"
+	# sshd's StrictModes rejects keys under the group-writable /userdata: copy to root's home.
+	# The SDK packs the rootfs with the build user's uid (1000), /root included, which StrictModes
+	# also rejects ("bad ownership or modes for directory /root").
+	mkdir -p /root/.ssh
+	chown root:root /root /root/.ssh
+	chmod 700 /root /root/.ssh
+	if [ -s "$D/authorized_keys" ]; then
+		cp "$D/authorized_keys" /root/.ssh/authorized_keys
+		chmod 600 /root/.ssh/authorized_keys
+	else
+		rm -f /root/.ssh/authorized_keys
+		echo "sshd: no $D/authorized_keys (tools/push-key.sh): nobody can log in"
+	fi
+	printf "Starting sshd: "
+	/usr/sbin/sshd && echo OK || echo FAIL
+}
+
+stop() {
+	printf "Stopping sshd: "
+	killall sshd 2>/dev/null
+	echo OK
+}
+
+case "$1" in
+start) start ;;
+stop) stop ;;
+restart|reload) stop; sleep 1; start ;;
+*) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

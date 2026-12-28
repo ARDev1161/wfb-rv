@@ -1,0 +1,135 @@
+#!/bin/sh
+# WFB-ng air unit: RTL8812AU driver, monitor mode, wfb_tx for video, wfb_rx for ABR feedback,
+# wfb_tun IP tunnel (ssh).
+# Config: /etc/wfb/wfb.conf, overrides in /userdata/wfb/wfb.conf
+
+CONF=/etc/wfb/wfb.conf
+USER_CONF=/userdata/wfb/wfb.conf
+KO=/usr/lib/wfb/8812au.ko
+CFG80211=/oem/usr/ko/cfg80211.ko
+PIDDIR=/var/run/wfb
+
+[ -f "$CONF" ] && . "$CONF"
+[ -f "$USER_CONF" ] && . "$USER_CONF"
+
+log() { echo "wfb: $*"; echo "$(date '+%T') $*" >>"$WFB_LOG"; }
+
+find_wlan() {
+	for n in /sys/class/net/*; do
+		m=$(readlink "$n/device/driver/module" 2>/dev/null)
+		case "$m" in *8812au) basename "$n"; return 0 ;; esac
+	done
+	return 1
+}
+
+load_driver() {
+	grep -q '^cfg80211 ' /proc/modules || insmod "$CFG80211" || return 1
+	grep -q '^8812au ' /proc/modules ||
+		insmod "$KO" rtw_tx_pwr_idx_override="$WFB_TXPWR_IDX" || return 1
+	i=0
+	while [ $i -lt 50 ]; do
+		WLAN=$(find_wlan) && return 0
+		sleep 0.1; i=$((i + 1))
+	done
+	log "no RTL8812AU interface (adapter not on USB? check lsusb / dmesg)"
+	return 1
+}
+
+setup_radio() {
+	case "$WFB_BANDWIDTH" in
+	40) ht=HT40+ ;;
+	*)  ht=HT20 ;;
+	esac
+	ip link set "$WLAN" down
+	iw dev "$WLAN" set monitor otherbss || return 1
+	ip link set "$WLAN" up || return 1
+	iw dev "$WLAN" set channel "$WFB_CHANNEL" $ht || return 1
+	# negative mBm = raw power index for the svpcom driver
+	iw dev "$WLAN" set txpower fixed "-$((WFB_TXPWR_IDX * 100))" || true
+	log "$WLAN: monitor, channel $WFB_CHANNEL $ht, txpower idx $WFB_TXPWR_IDX"
+}
+
+pick_key() {
+	if [ ! -s "$WFB_KEY" ]; then
+		log "no key $WFB_KEY: on the PC run tools/newkeys.sh (once) and tools/push-key.sh"
+		return 1
+	fi
+	chmod 600 "$WFB_KEY"
+	KEY=$WFB_KEY
+}
+
+start_video() {
+	[ "$WFB_VIDEO_ENABLE" = 1 ] || return 0
+	start-stop-daemon -S -b -m -p "$PIDDIR/tx_video.pid" -x /usr/bin/wfb_tx -- \
+		-f data -p "$WFB_VIDEO_STREAM" -u "$WFB_VIDEO_PORT" -K "$KEY" \
+		-B "$WFB_BANDWIDTH" -G "$WFB_GI" -S "$WFB_STBC" -L "$WFB_LDPC" -M "$WFB_MCS" \
+		-k "$WFB_VIDEO_FEC_K" -n "$WFB_VIDEO_FEC_N" -i "$((WFB_LINK_ID))" \
+		-C "${WFB_VIDEO_CTL_PORT:-8000}" -l 1000 "$WLAN"
+	log "video: udp :$WFB_VIDEO_PORT -> stream $WFB_VIDEO_STREAM (FEC $WFB_VIDEO_FEC_K/$WFB_VIDEO_FEC_N)"
+}
+
+# Low-rate receive streams use a small pcap ring (-R): libpcap's default 2 MB ring made each
+# wfb_rx ~5 MB RSS, and this board has ~33 MB for Linux (the rest is the camera's CMA).
+RX_SMALL_BUF=131072
+
+# return stream from the ground station: link-quality reports for the adaptive link
+start_abr() {
+	[ "${WFB_ABR_ENABLE:-0}" = 1 ] || return 0
+	start-stop-daemon -S -b -m -p "$PIDDIR/rx_abr.pid" -x /usr/bin/wfb_rx -- \
+		-p "$((WFB_ABR_STREAM))" -c 127.0.0.1 -u "$WFB_ABR_PORT" -K "$KEY" \
+		-i "$((WFB_LINK_ID))" -l 1000 -R "$RX_SMALL_BUF" "$WLAN"
+	log "abr: stream $WFB_ABR_STREAM -> udp :$WFB_ABR_PORT"
+}
+
+# IP tunnel (ssh etc.): wfb_tun <-> wfb_tx (drone->gs) / wfb_rx (gs->drone), FEC 1/2
+start_tunnel() {
+	[ "${WFB_TUN_ENABLE:-0}" = 1 ] || return 0
+	start-stop-daemon -S -b -m -p "$PIDDIR/tx_tun.pid" -x /usr/bin/wfb_tx -- \
+		-p "$((WFB_TUN_STREAM_TX))" -u 5801 -K "$KEY" \
+		-B "$WFB_BANDWIDTH" -G "$WFB_GI" -S "$WFB_STBC" -L "$WFB_LDPC" -M "$WFB_TUN_MCS" \
+		-k 1 -n 2 -i "$((WFB_LINK_ID))" -l 1000 "$WLAN"
+	start-stop-daemon -S -b -m -p "$PIDDIR/rx_tun.pid" -x /usr/bin/wfb_rx -- \
+		-p "$((WFB_TUN_STREAM_RX))" -c 127.0.0.1 -u 5800 -K "$KEY" \
+		-i "$((WFB_LINK_ID))" -l 1000 -R "$RX_SMALL_BUF" "$WLAN"
+	start-stop-daemon -S -b -m -p "$PIDDIR/tun_wfb.pid" -x /usr/bin/wfb_tun -- \
+		-t "$WFB_TUN_IF" -a "$WFB_TUN_ADDR" -c 127.0.0.1 -u 5801 -l 5800 -T 5
+	log "tunnel: $WFB_TUN_IF $WFB_TUN_ADDR (streams $WFB_TUN_STREAM_TX out / $WFB_TUN_STREAM_RX in)"
+}
+
+stop_all() {
+	for p in "$PIDDIR"/tx_*.pid "$PIDDIR"/rx_*.pid "$PIDDIR"/tun_*.pid; do
+		[ -f "$p" ] || continue
+		start-stop-daemon -K -q -p "$p"
+		rm -f "$p"
+	done
+}
+
+case "$1" in
+start)
+	mkdir -p "$PIDDIR" /userdata/wfb
+	load_driver || exit 1
+	setup_radio || { log "radio setup failed"; exit 1; }
+	pick_key || exit 1
+	start_video
+	start_abr
+	start_tunnel
+	;;
+stop)
+	stop_all
+	;;
+restart)
+	"$0" stop
+	sleep 1
+	"$0" start
+	;;
+status)
+	WLAN=$(find_wlan) && iw dev "$WLAN" info
+	for p in "$PIDDIR"/tx_*.pid "$PIDDIR"/rx_*.pid "$PIDDIR"/tun_*.pid; do
+		[ -f "$p" ] && echo "$(basename "$p" .pid): pid $(cat "$p")"
+	done
+	;;
+*)
+	echo "Usage: $0 {start|stop|restart|status}"
+	exit 1
+	;;
+esac

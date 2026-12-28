@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Luckfox Pico Mini B as a WFB-ng air unit.
+ *
+ * Same as rv1103g-luckfox-pico-mini.dts, but the USB-C port works as a
+ * USB host so an RTL8812AU adapter (BL-R8812AF1) can be attached.
+ * ADB/RNDIS are gone; use the UART2 console (115200) instead.
+ * Flashing still works: MaskROM mode does not depend on this DTS.
+ */
+
+#include "rv1103g-luckfox-pico-mini.dts"
+
+/ {
+	model = "Luckfox Pico Mini WFB";
+};
+
+/**********USB**********/
+&usbdrd_dwc3 {
+	dr_mode = "host";
+};

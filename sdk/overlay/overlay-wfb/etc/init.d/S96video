@@ -1,0 +1,47 @@
+#!/bin/sh
+# Camera -> H.265/H.264 RTP -> 127.0.0.1:$WFB_VIDEO_PORT (wfb_tx from S95wfb).
+# Settings: WFB_VIDEO_* in /etc/wfb/wfb.conf, overrides in /userdata/wfb/wfb.conf
+
+CONF=/etc/wfb/wfb.conf
+USER_CONF=/userdata/wfb/wfb.conf
+PID=/var/run/wfb/camera.pid
+LOG=/tmp/video.log
+
+[ -f "$CONF" ] && . "$CONF"
+[ -f "$USER_CONF" ] && . "$USER_CONF"
+export LD_LIBRARY_PATH=/oem/usr/lib:/oem/lib:$LD_LIBRARY_PATH
+
+start() {
+	[ "${WFB_CAMERA_ENABLE:-1}" = 1 ] || { echo "video: disabled"; return 0; }
+	mkdir -p /var/run/wfb
+	rot=""
+	case "${WFB_CAMERA_ROTATE:-0}" in
+	180) rot="-r" ;;
+	mirror) rot="-x" ;;
+	flip) rot="-y" ;;
+	esac
+	abr=""
+	if [ "${WFB_ABR_ENABLE:-0}" = 1 ]; then
+		abr="-F $WFB_ABR_PORT -C ${WFB_VIDEO_CTL_PORT:-8000} -P $WFB_ABR_PROFILES \
+		     -B ${WFB_BANDWIDTH:-20} -G ${WFB_GI:-long} -S ${WFB_STBC:-1} -L ${WFB_LDPC:-1}"
+	fi
+	start-stop-daemon -S -b -m -p "$PID" -x /bin/sh -- -c \
+		"exec /usr/bin/wfb_video -e ${WFB_CAMERA_CODEC:-h265} -w ${WFB_CAMERA_WIDTH:-1280} -h ${WFB_CAMERA_HEIGHT:-720} \
+		 -f ${WFB_CAMERA_FPS:-30} -b ${WFB_CAMERA_KBPS:-3000} -g ${WFB_CAMERA_GOP:-30} -m ${WFB_CAMERA_MTU:-1400} \
+		 -d 127.0.0.1 -p ${WFB_VIDEO_PORT:-5602} $rot $abr >>$LOG 2>&1"
+	echo "video: started (log $LOG)"
+}
+
+stop() {
+	[ -f "$PID" ] && start-stop-daemon -K -q -p "$PID"
+	# wfb_video is exec'd by the sh, so the pid is wfb_video itself; give the ISP time to stop
+	sleep 1
+	rm -f "$PID"
+}
+
+case "$1" in
+start) start ;;
+stop) stop ;;
+restart) stop; start ;;
+*) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

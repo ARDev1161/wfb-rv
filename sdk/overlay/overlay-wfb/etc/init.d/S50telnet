@@ -1,0 +1,4 @@
+#!/bin/sh
+# Disabled: telnetd (no encryption, root shell) would be reachable over the radio tunnel.
+# Use ssh over the tunnel (10.5.0.2) or the UART console.
+exit 0

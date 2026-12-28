@@ -1,0 +1,8 @@
+#!/bin/sh
+# Air unit: USB-C is a host port (RTL8812AU), so the SDK's USB gadget setup
+# (adbd / RNDIS / UVC) has nothing to bind to and only costs RAM (~10 MB for adbd).
+# Replaces the SDK's S50usbdevice.
+case "$1" in
+start|stop|restart|reload) exit 0 ;;
+*) echo "Usage: $0 {start|stop}"; exit 1 ;;
+esac

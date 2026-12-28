@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 600" width="980" height="600" font-family="DejaVu Sans, Arial, sans-serif" font-size="13">
+  <title>wfb-rv: wiring of the air unit and the ground station</title>
+  <rect width="980" height="600" fill="#ffffff"/>
+
+  <!-- ===== PC / ground station ===== -->
+  <rect x="20" y="30" width="230" height="190" rx="10" fill="#eef3fb" stroke="#3d5a80" stroke-width="2"/>
+  <text x="135" y="55" text-anchor="middle" font-weight="bold" font-size="15">PC — ground station</text>
+  <text x="135" y="76" text-anchor="middle" fill="#444">gs/wfb-gs.sh, gs/view.sh</text>
+  <rect x="200" y="100" width="50" height="26" fill="#d0dbec" stroke="#3d5a80"/>
+  <text x="225" y="118" text-anchor="middle" font-size="11">USB</text>
+  <rect x="200" y="170" width="50" height="26" fill="#d0dbec" stroke="#3d5a80"/>
+  <text x="225" y="188" text-anchor="middle" font-size="11">USB</text>
+
+  <!-- RTL8812AU dongle (GS radio) -->
+  <rect x="25" y="300" width="220" height="80" rx="8" fill="#f3eefb" stroke="#6a4c93" stroke-width="2"/>
+  <text x="135" y="325" text-anchor="middle" font-weight="bold">RTL8812AU (USB)</text>
+  <text x="135" y="345" text-anchor="middle" fill="#444" font-size="12">video RX, return channel</text>
+  <text x="135" y="363" text-anchor="middle" fill="#444" font-size="12">svpcom driver 88XXau_wfb</text>
+  <line x1="60" y1="300" x2="60" y2="262" stroke="#333" stroke-width="2"/>
+  <polygon points="52,262 68,262 60,248" fill="#333"/>
+  <line x1="210" y1="300" x2="210" y2="262" stroke="#333" stroke-width="2"/>
+  <polygon points="202,262 218,262 210,248" fill="#333"/>
+  <path d="M250,183 C 300,183 300,340 245,340" fill="none" stroke="#6a4c93" stroke-width="2.5"/>
+  <text x="300" y="265" fill="#6a4c93" font-size="12">USB</text>
+
+  <!-- CP2102 USB-TTL -->
+  <rect x="330" y="70" width="170" height="130" rx="8" fill="#fbf3e6" stroke="#b5651d" stroke-width="2"/>
+  <text x="415" y="93" text-anchor="middle" font-weight="bold">USB-TTL (CP2102)</text>
+  <text x="415" y="111" text-anchor="middle" fill="#444" font-size="11">3.3 V logic, /dev/ttyUSB0</text>
+  <text x="490" y="133" text-anchor="end" font-size="12">5V</text>
+  <text x="490" y="152" text-anchor="end" font-size="12">GND</text>
+  <text x="490" y="171" text-anchor="end" font-size="12">TXD</text>
+  <text x="490" y="190" text-anchor="end" font-size="12">RXD</text>
+  <path d="M250,113 L330,113" stroke="#b5651d" stroke-width="2.5"/>
+  <text x="290" y="106" text-anchor="middle" fill="#b5651d" font-size="12">USB</text>
+
+  <!-- ===== Luckfox Pico Mini B ===== -->
+  <rect x="600" y="60" width="190" height="300" rx="10" fill="#e9f5ec" stroke="#2d6a4f" stroke-width="2"/>
+  <text x="695" y="85" text-anchor="middle" font-weight="bold" font-size="15">Luckfox Pico Mini B</text>
+  <text x="695" y="103" text-anchor="middle" fill="#444" font-size="12">RV1103, 64 MB RAM, 128 MB SPI NAND</text>
+  <text x="610" y="133" font-size="12">1  VBUS (5 V in)</text>
+  <text x="610" y="152" font-size="12">2  GND</text>
+  <text x="610" y="171" font-size="12">4  UART2_TX (GPIO1_B2)</text>
+  <text x="610" y="190" font-size="12">5  UART2_RX (GPIO1_B3)</text>
+  <text x="610" y="225" font-size="12">3V3 (OUT)  — EA3036C</text>
+  <text x="610" y="244" font-size="12">GND</text>
+  <text x="610" y="280" font-size="12">USB-C D+ / D− (host)</text>
+  <text x="610" y="330" font-size="12">MIPI CSI (FPC)</text>
+
+  <!-- UART + power wires -->
+  <line x1="500" y1="129" x2="600" y2="129" stroke="#d62828" stroke-width="2.5"/>
+  <line x1="500" y1="148" x2="600" y2="148" stroke="#222" stroke-width="2.5"/>
+  <line x1="500" y1="167" x2="545" y2="167" stroke="#2a9d8f" stroke-width="2.5"/>
+  <line x1="545" y1="167" x2="560" y2="186" stroke="#2a9d8f" stroke-width="2.5"/>
+  <line x1="560" y1="186" x2="600" y2="186" stroke="#2a9d8f" stroke-width="2.5"/>
+  <line x1="500" y1="186" x2="545" y2="186" stroke="#e9a100" stroke-width="2.5"/>
+  <line x1="545" y1="186" x2="560" y2="167" stroke="#e9a100" stroke-width="2.5"/>
+  <line x1="560" y1="167" x2="600" y2="167" stroke="#e9a100" stroke-width="2.5"/>
+  <text x="550" y="215" text-anchor="middle" font-size="11" fill="#444">TX↔RX crossed</text>
+
+  <!-- camera -->
+  <rect x="610" y="420" width="170" height="60" rx="8" fill="#f1f1f1" stroke="#555" stroke-width="2"/>
+  <text x="695" y="445" text-anchor="middle" font-weight="bold">SC3336 camera</text>
+  <text x="695" y="465" text-anchor="middle" fill="#444" font-size="12">3 MP, 2304×1296@30</text>
+  <line x1="695" y1="360" x2="695" y2="420" stroke="#555" stroke-width="5"/>
+  <text x="705" y="395" font-size="11" fill="#555">CSI cable</text>
+
+  <!-- ===== BL-R8812AF1 ===== -->
+  <rect x="840" y="190" width="125" height="150" rx="8" fill="#f3eefb" stroke="#6a4c93" stroke-width="2"/>
+  <text x="902" y="212" text-anchor="middle" font-weight="bold" font-size="12">BL-R8812AF1</text>
+  <text x="902" y="228" text-anchor="middle" fill="#444" font-size="11">RTL8812AU, 3.3 V</text>
+  <text x="850" y="252" font-size="12">VCC 3.3</text>
+  <text x="850" y="271" font-size="12">GND</text>
+  <text x="850" y="290" font-size="12">D+</text>
+  <text x="850" y="309" font-size="12">D−</text>
+  <line x1="860" y1="190" x2="860" y2="152" stroke="#333" stroke-width="2"/>
+  <polygon points="852,152 868,152 860,138" fill="#333"/>
+  <line x1="945" y1="190" x2="945" y2="152" stroke="#333" stroke-width="2"/>
+  <polygon points="937,152 953,152 945,138" fill="#333"/>
+
+  <line x1="790" y1="221" x2="840" y2="248" stroke="#f77f00" stroke-width="2.5"/>
+  <line x1="790" y1="240" x2="840" y2="267" stroke="#222" stroke-width="2.5"/>
+  <line x1="790" y1="276" x2="840" y2="286" stroke="#7b2cbf" stroke-width="2.5"/>
+  <line x1="790" y1="282" x2="840" y2="305" stroke="#7b2cbf" stroke-width="2.5" stroke-dasharray="6,3"/>
+
+  <!-- radio link -->
+  <path d="M245,352 C 420,425 780,425 902,342" fill="none" stroke="#999" stroke-width="1.8" stroke-dasharray="5,5"/>
+  <text x="245" y="447" fill="#555" font-size="12">~ 5.8 GHz, channel 165: video, ABR, ssh tunnel ~</text>
+
+  <!-- legend -->
+  <g font-size="11">
+    <line x1="40" y1="475" x2="70" y2="475" stroke="#d62828" stroke-width="2.5"/><text x="76" y="479">5 V</text>
+    <line x1="115" y1="475" x2="145" y2="475" stroke="#f77f00" stroke-width="2.5"/><text x="151" y="479">3.3 V</text>
+    <line x1="200" y1="475" x2="230" y2="475" stroke="#222" stroke-width="2.5"/><text x="236" y="479">GND</text>
+    <line x1="285" y1="475" x2="315" y2="475" stroke="#2a9d8f" stroke-width="2.5"/><text x="321" y="479">UART</text>
+    <line x1="375" y1="475" x2="405" y2="475" stroke="#7b2cbf" stroke-width="2.5"/><text x="411" y="479">USB D+/D−</text>
+  </g>
+
+  <!-- notes -->
+  <rect x="20" y="495" width="940" height="95" rx="8" fill="#fffbea" stroke="#c9a227"/>
+  <text x="34" y="515" font-size="12">• The board is powered with 5 V from the USB-TTL on pin 1 (VBUS); its USB-C runs as host for the radio module.</text>
+  <text x="34" y="535" font-size="12">• BL-R8812AF1 from the board's 3V3(OUT). Ceramic 10–22 µF (+100 nF) at the module only: big caps on 3V3 trip the EA3036C current limit.</text>
+  <text x="34" y="555" font-size="12">• Keep TX power low when fed from the board (WFB_TXPWR_IDX 5–20); for more, a separate 3.3 V buck ≥1.5 A with a common ground.</text>
+  <text x="34" y="575" font-size="12">• For flashing (MaskROM) disconnect the board's USB-C from the module and connect it to the PC; remove the USB-TTL power.</text>
+</svg>

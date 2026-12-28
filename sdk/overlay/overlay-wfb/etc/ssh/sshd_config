@@ -1,0 +1,13 @@
+# Air unit sshd: reachable over the WFB-ng tunnel (10.5.0.2). Keys only.
+HostKey /userdata/ssh/ssh_host_ed25519_key
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthorizedKeysFile .ssh/authorized_keys
+# the radio link can stall for seconds: don't drop sessions too eagerly
+ClientAliveInterval 15
+ClientAliveCountMax 8
+UseDNS no
+MaxStartups 3:50:5
+Subsystem sftp /usr/libexec/sftp-server

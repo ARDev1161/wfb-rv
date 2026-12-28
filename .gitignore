@@ -1,0 +1,7 @@
+build/
+keys/
+third_party/
+__pycache__/
+*.pyc
+# clangd flags with absolute SDK paths: generate locally
+air/video/compile_flags.txt

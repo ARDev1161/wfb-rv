@@ -1,0 +1,39 @@
+#!/bin/sh
+# Replaces the SDK's S21appinit (which runs /oem/usr/bin/RkLunch.sh and starts rkipc).
+# rkipc is not wanted on the air unit: it grabs the camera/encoder, eats ~9 MB of RAM and
+# starts wpa_supplicant + udhcpc on wlan0, kicking the 8812 out of monitor mode.
+# Keep the part we need: camera/ISP/encoder kernel modules. Video comes from S96video.
+
+[ -f /etc/profile.d/RkEnv.sh ] && . /etc/profile.d/RkEnv.sh
+
+case "$1" in
+start)
+	# oem init scripts, if any (RkLunch.sh did the same)
+	for i in /oem/usr/etc/init.d/S??*; do
+		[ -f "$i" ] && sh "$i" start
+	done
+	# wait for /userdata (UBI) like RkLunch.sh
+	cnt=0
+	while [ $cnt -lt 30 ] && ! grep -qw /userdata /proc/mounts; do
+		sleep 0.1; cnt=$((cnt + 1))
+	done
+	ko_dir=/oem/usr/ko
+	[ -f "$ko_dir/insmod_ko.sh" ] || ko_dir=/ko
+	if [ -f "$ko_dir/insmod_ko.sh" ]; then
+		# insmod_ko.sh (on the read-only oem partition) also runs insmod_wifi.sh in the
+		# background: it loads aic8800 modules and, seeing our wlan0, starts rkwifi_server ->
+		# wpa_supplicant + udhcpc on wlan0, which drops the 8812 out of monitor mode.
+		# Run a copy without that line, pinned to the ko dir.
+		sed -e '/insmod_wifi\.sh/d' -e "s|^cd \$_DIR\$|cd $ko_dir|" \
+			"$ko_dir/insmod_ko.sh" >/tmp/insmod_ko_nowifi.sh
+		(cd "$ko_dir" && sh /tmp/insmod_ko_nowifi.sh)
+		rm -f /tmp/insmod_ko_nowifi.sh
+	fi
+	echo 1 >/proc/sys/vm/overcommit_memory
+	;;
+stop)
+	;;
+*)
+	exit 1
+	;;
+esac
