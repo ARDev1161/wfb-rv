@@ -93,8 +93,8 @@ reversed direction is fixed with `--invert-v` / `--invert-w`.
 
 | Key | Action |
 |---|---|
-| W / S, Up / Down | speed ± 0.05 m/s |
-| A / D, Left / Right | turn left / right ± 0.5 rad/s |
+| W / S, Up / Down | speed ± 0.1 m/s |
+| A / D, Left / Right | turn left / right ± 0.785 rad/s (1/8 turn) |
 | Space | stop (`V 0 0`) |
 | X | `STOP`: stop and clear a latched fault |
 | I | allow / forbid AI control on the air unit |
@@ -102,7 +102,7 @@ reversed direction is fixed with `--invert-v` / `--invert-w`.
 
 The screen shows the command, wheel speeds, PWM, encoder ticks, the base's fault flag and the
 air unit's status line. "NO LINK" means no status from `robotlink` for 3 s. Limits:
-`--vmax` (0.30 m/s), `--wmax` (3 rad/s), `--rate` (20 commands/s). Don't run `gs/fc_telem.py` at
+`--vmax` (1.0 m/s), `--wmax` (6.283 rad/s = one turn per second), `--rate` (20 commands/s). Don't run `gs/fc_telem.py` at
 the same time, because both listen on udp 5631.
 
 ## AI control on the board

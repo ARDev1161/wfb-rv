@@ -5,7 +5,7 @@ Waveshare RP2040-Zero, an L298N driver, two DC motors with one slotted-disc enco
 
 - Build with the Arduino-Pico core (Earle Philhower). Board: Waveshare RP2040 Zero.
 - Line protocol on `Serial1` (GP0 TX, GP1 RX) at 115200: `V <v> <w>` / `STOP` in, `T ...` out.
-- Soft start and stop: the speed setpoint ramps at `ACCEL` (0 -> 0.3 m/s in 250 ms) and the PWM
+- Soft start and stop: the speed setpoint ramps at `ACCEL` (0 -> `MAX_SPEED` 1 m/s in 250 ms) and the PWM
   duty is slew-limited both ways (`PWM_SLEW`, 0 -> 255 in ~255 ms), so the motors never take a
   current step that trips the battery protection. `V 0 0` and a direction change wind the PWM down
   before coasting; there is no full-power kick at start.

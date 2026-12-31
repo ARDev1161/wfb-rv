@@ -19,8 +19,8 @@ constexpr float DIAMETER_M = 0.068f;
 constexpr float TRACK_M = 0.135f;
 constexpr int PULSES_REV = 20; // rising edges per wheel revolution, including gearing
 constexpr float STEP_M = 3.14159265f * DIAMETER_M / PULSES_REV;
-constexpr float MAX_SPEED = 0.30f; // per wheel, m/s
-constexpr float ACCEL = 1.20f; // m/s^2, speed setpoint ramp: 0 -> MAX_SPEED in 250 ms
+constexpr float MAX_SPEED = 1.00f; // per wheel, m/s (above what the motors reach: full stick = 100% PWM)
+constexpr float ACCEL = 4.00f; // m/s^2, speed setpoint ramp: 0 -> MAX_SPEED in 250 ms
 // PWM slew limit, up and down: 0 -> 255 in ~255 ms. Soft start/stop so the motors never take a
 // current step (that trips the battery protection); no full-power kick at start.
 constexpr float PWM_SLEW = 1000; // duty units per second

@@ -13,7 +13,7 @@ import time
 import tty
 
 TRACK_M = 0.135
-MAX_SPEED = 0.30
+MAX_SPEED = 1.00
 
 
 class FakeBase:
