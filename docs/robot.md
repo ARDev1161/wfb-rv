@@ -76,8 +76,9 @@ gs/robot_drive.py --spnav                  # 3Dconnexion SpaceMouse through spac
 ```
 
 SpaceMouse: `--spnav` reads the spacenavd socket (`/run/spnav.sock`; spacenavd keeps running,
-other apps still get the device). Push the cap forward/back for speed, twist it to turn, let go to
-stop; button 1 = stop, button 2 = `STOP`. Full speed at a deflection of 350 (`--spnav-scale`). If
+other apps still get the device). Slide the cap along x (right = forward) for speed, twist it to
+turn, let go to stop; `--spnav-v` / `--spnav-w` choose other axes (`x y z rx ry rz`, a leading `-`
+reverses one, written with `=`: `--spnav-v=-z` = push the cap away); button 1 = stop, button 2 = `STOP`. Full speed at a deflection of 350 (`--spnav-scale`). If
 spacenavd sends no motion for 1 s (`--spnav-timeout`) or goes away, the command drops to zero. A
 reversed direction is fixed with `--invert-v` / `--invert-w`.
 

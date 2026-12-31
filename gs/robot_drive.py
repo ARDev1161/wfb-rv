@@ -13,9 +13,10 @@ Keyboard: W/S or Up/Down = speed +/- one step, A/D or Left/Right = turn left/rig
 Space = stop (V 0 0), X = STOP (also clears a latched fault on the base), I = allow/forbid AI
 control on the air unit, Q = quit. Joystick: --axis-v / --axis-w pick the axes (stick up = forward,
 stick right = turn right), the keyboard keys still work.
-SpaceMouse (--spnav, read from the spacenavd socket, spacenavd keeps running): push the cap
-forward/back = speed, twist it = turn, let go = stop; button 1 = stop, button 2 = STOP. If a
-direction comes out reversed, use --invert-v / --invert-w.
+SpaceMouse (--spnav, read from the spacenavd socket, spacenavd keeps running): slide the cap along
+x (right = forward) = speed, twist it = turn, let go = stop; button 1 = stop, button 2 = STOP.
+--spnav-v / --spnav-w pick other axes (x y z rx ry rz, "-" in front reverses one: --spnav-v=-z); if a direction
+comes out reversed, --invert-v / --invert-w also work.
 
 If the link drops, the base stops by itself 250 ms after the last command it got.
 Standard library only.
@@ -54,7 +55,20 @@ class SpaceNav:
     """SpaceMouse through spacenavd's unix socket. spnav axes: x right, y up, z towards the user,
     rotations right-handed, so pushing the cap away is -z and twisting it left (CCW) is +ry."""
 
-    def __init__(self, path, scale, timeout):
+    AXES = ("x", "y", "z", "rx", "ry", "rz")
+
+    @classmethod
+    def axis(cls, spec):
+        """'x' / '-ry' -> (index, sign)"""
+        sign = -1 if spec.startswith("-") else 1
+        name = spec.lstrip("+-")
+        if name not in cls.AXES:
+            raise ValueError("spnav axis must be one of %s (optionally with -), got %r" % (" ".join(cls.AXES), spec))
+        return cls.AXES.index(name), sign
+
+    def __init__(self, path, scale, timeout, v_axis="x", w_axis="ry"):
+        self.v_axis = self.axis(v_axis)
+        self.w_axis = self.axis(w_axis)
         self.scale = scale
         self.timeout = timeout
         self.motion = (0,) * 6
@@ -90,7 +104,8 @@ class SpaceNav:
         if not self.ok or time.monotonic() - at > self.timeout:
             return 0.0, 0.0, b
         clip = lambda x: max(-1.0, min(1.0, x / self.scale))
-        return clip(-m[2]), clip(m[4]), b
+        (vi, vs), (wi, ws) = self.v_axis, self.w_axis
+        return clip(vs * m[vi]), clip(ws * m[wi]), b
 
 
 def parse_t(line):
@@ -112,7 +127,7 @@ def main(scr, a):
     sock.setblocking(False)
     dest = (a.host, a.port)
     joy = Joystick(a.joy) if a.joy else None
-    spn = SpaceNav(a.spnav_sock, a.spnav_scale, a.spnav_timeout) if a.spnav else None
+    spn = SpaceNav(a.spnav_sock, a.spnav_scale, a.spnav_timeout, a.spnav_v, a.spnav_w) if a.spnav else None
     v = w = 0.0
     ai = False
     t = None
@@ -242,12 +257,18 @@ if __name__ == "__main__":
     ap.add_argument("--joy-keys", action="store_true", help="keyboard steps stay when the stick is centred")
     ap.add_argument("--spnav", action="store_true", help="drive with a SpaceMouse through spacenavd")
     ap.add_argument("--spnav-sock", default="/run/spnav.sock")
+    ap.add_argument("--spnav-v", default="x", help="spnav axis for speed (default x: slide right = forward)")
+    ap.add_argument("--spnav-w", default="ry", help="spnav axis for turning (default ry: twist left = turn left)")
     ap.add_argument("--spnav-scale", type=float, default=350.0, help="spnav value for full speed (default 350)")
     ap.add_argument("--spnav-timeout", type=float, default=1.0,
                     help="stop if spacenavd sends no motion for this many seconds (default 1)")
     a = ap.parse_args()
     if a.joy and a.spnav:
         ap.error("--joy and --spnav are exclusive")
+    try:
+        SpaceNav.axis(a.spnav_v), SpaceNav.axis(a.spnav_w)
+    except ValueError as e:
+        ap.error(str(e))
     try:
         curses.wrapper(main, a)
     except KeyboardInterrupt:
