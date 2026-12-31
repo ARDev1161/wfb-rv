@@ -3,6 +3,7 @@
 
     gs/robot_drive.py                       # keyboard
     gs/robot_drive.py --joy /dev/input/js0  # joystick / radio in USB joystick mode
+    gs/robot_drive.py --spnav               # 3Dconnexion SpaceMouse through spacenavd
 
 Sends "V <v m/s> <w rad/s>" 20 times a second to the uplink wfb_tx (127.0.0.1:5630, started by
 gs/wfb-gs.sh) and shows the base telemetry ("T ..." lines) and robotlink's status from udp 5631.
@@ -12,6 +13,9 @@ Keyboard: W/S or Up/Down = speed +/- one step, A/D or Left/Right = turn left/rig
 Space = stop (V 0 0), X = STOP (also clears a latched fault on the base), I = allow/forbid AI
 control on the air unit, Q = quit. Joystick: --axis-v / --axis-w pick the axes (stick up = forward,
 stick right = turn right), the keyboard keys still work.
+SpaceMouse (--spnav, read from the spacenavd socket, spacenavd keeps running): push the cap
+forward/back = speed, twist it = turn, let go = stop; button 1 = stop, button 2 = STOP. If a
+direction comes out reversed, use --invert-v / --invert-w.
 
 If the link drops, the base stops by itself 250 ms after the last command it got.
 Standard library only.
@@ -43,6 +47,52 @@ class Joystick:
                 self.axes[num] = value / 32767.0
 
 
+SPNAV_EVENT = struct.Struct("<8i")  # spacenavd protocol 0: type, x y z rx ry rz period | type, button
+
+
+class SpaceNav:
+    """SpaceMouse through spacenavd's unix socket. spnav axes: x right, y up, z towards the user,
+    rotations right-handed, so pushing the cap away is -z and twisting it left (CCW) is +ry."""
+
+    def __init__(self, path, scale, timeout):
+        self.scale = scale
+        self.timeout = timeout
+        self.motion = (0,) * 6
+        self.at = 0.0
+        self.buttons = []
+        self.ok = True
+        self.lock = threading.Lock()
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.connect(path)
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self):
+        buf = b""
+        while True:
+            d = self.sock.recv(4096)
+            if not d:
+                self.ok = False
+                return
+            buf += d
+            while len(buf) >= SPNAV_EVENT.size:
+                e = SPNAV_EVENT.unpack(buf[:SPNAV_EVENT.size])
+                buf = buf[SPNAV_EVENT.size:]
+                with self.lock:
+                    if e[0] == 0:
+                        self.motion, self.at = e[1:7], time.monotonic()
+                    elif e[0] == 1:
+                        self.buttons.append(e[1])
+
+    def read(self):
+        """(v, w) in -1..1 (forward, turn left) and the buttons pressed since the last call."""
+        with self.lock:
+            m, at, b, self.buttons = self.motion, self.at, self.buttons, []
+        if not self.ok or time.monotonic() - at > self.timeout:
+            return 0.0, 0.0, b
+        clip = lambda x: max(-1.0, min(1.0, x / self.scale))
+        return clip(-m[2]), clip(m[4]), b
+
+
 def parse_t(line):
     p = line.split()
     if len(p) != 9:
@@ -62,6 +112,7 @@ def main(scr, a):
     sock.setblocking(False)
     dest = (a.host, a.port)
     joy = Joystick(a.joy) if a.joy else None
+    spn = SpaceNav(a.spnav_sock, a.spnav_scale, a.spnav_timeout) if a.spnav else None
     v = w = 0.0
     ai = False
     t = None
@@ -98,9 +149,23 @@ def main(scr, a):
                 v = w = 0.0
                 msg = "AI allowed" if ai else "AI forbidden"
             k = scr.getch()
+        jv = jw = None
         if joy:
             jv = -joy.axes.get(a.axis_v, 0.0)
             jw = -joy.axes.get(a.axis_w, 0.0)
+        elif spn:
+            jv, jw, pressed = spn.read()
+            for b in pressed:
+                if b == 0:
+                    v = w = 0.0
+                    msg = "stop (SpaceMouse button)"
+                elif b == 1:
+                    v = w = 0.0
+                    sock.sendto(b"STOP\n", dest)
+                    msg = "STOP sent (fault cleared)"
+            if not spn.ok:
+                msg = "spacenavd closed the connection"
+        if jv is not None:
             if a.invert_v:
                 jv = -jv
             if a.invert_w:
@@ -136,7 +201,7 @@ def main(scr, a):
 
         scr.erase()
         scr.addstr(0, 0, "robot_drive -> %s:%d   telemetry :%d   (q quit)" % (a.host, a.port, a.tm_port))
-        mode = "AI (pilot idle)" if ai else ("joystick" if joy else "keyboard")
+        mode = "AI (pilot idle)" if ai else ("joystick" if joy else "SpaceMouse" if spn else "keyboard")
         scr.addstr(2, 0, "command : v %+.2f m/s   w %+.2f rad/s   [%s]" % (v, w, mode))
         if t and now - t_at < 1.0:
             scr.addstr(4, 0, "wheels  : L %4d mm/s  pwm %+4d   R %4d mm/s  pwm %+4d" % (t["sl"], t["pl"], t["sr"], t["pr"]))
@@ -175,7 +240,14 @@ if __name__ == "__main__":
     ap.add_argument("--invert-w", action="store_true")
     ap.add_argument("--deadband", type=float, default=0.05)
     ap.add_argument("--joy-keys", action="store_true", help="keyboard steps stay when the stick is centred")
+    ap.add_argument("--spnav", action="store_true", help="drive with a SpaceMouse through spacenavd")
+    ap.add_argument("--spnav-sock", default="/run/spnav.sock")
+    ap.add_argument("--spnav-scale", type=float, default=350.0, help="spnav value for full speed (default 350)")
+    ap.add_argument("--spnav-timeout", type=float, default=1.0,
+                    help="stop if spacenavd sends no motion for this many seconds (default 1)")
     a = ap.parse_args()
+    if a.joy and a.spnav:
+        ap.error("--joy and --spnav are exclusive")
     try:
         curses.wrapper(main, a)
     except KeyboardInterrupt:

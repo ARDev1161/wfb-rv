@@ -72,7 +72,14 @@ the base, `bad` is rejected lines, `drops` is UART write failures.
 sudo gs/wfb-gs.sh                          # as usual
 gs/robot_drive.py                          # keyboard
 gs/robot_drive.py --joy /dev/input/js0     # joystick (left stick: Y = speed, X = turn)
+gs/robot_drive.py --spnav                  # 3Dconnexion SpaceMouse through spacenavd
 ```
+
+SpaceMouse: `--spnav` reads the spacenavd socket (`/run/spnav.sock`; spacenavd keeps running,
+other apps still get the device). Push the cap forward/back for speed, twist it to turn, let go to
+stop; button 1 = stop, button 2 = `STOP`. Full speed at a deflection of 350 (`--spnav-scale`). If
+spacenavd sends no motion for 1 s (`--spnav-timeout`) or goes away, the command drops to zero. A
+reversed direction is fixed with `--invert-v` / `--invert-w`.
 
 | Key | Action |
 |---|---|
