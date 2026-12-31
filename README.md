@@ -46,6 +46,7 @@ are in the docs.
 | [docs/security.md](docs/security.md) | encryption, keys, ssh |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | known pitfalls and how to get around them |
 | [docs/fc-link.md](docs/fc-link.md) | flight controller link: MSP / CRSF modes, pilot RC and AI over wfb-ng, telemetry, OSD |
+| [docs/robot.md](docs/robot.md) | robot base on the same UART: drive from the PC (keyboard / joystick) or AI, wheel telemetry |
 
 ## Quick start
 

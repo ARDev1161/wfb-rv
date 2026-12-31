@@ -65,16 +65,16 @@ Overrides: `/userdata/wfb/wfb.conf`, same shell syntax, sourced after the defaul
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `FC_LINK` | off | `msp` (mode A, companion) / `crsf` (mode B, receiver) / `off` |
+| `FC_LINK` | off | `msp` (mode A, companion) / `crsf` (mode B, receiver) / `robot` (robot base, [robot.md](robot.md)) / `off` |
 | `FC_UART` | /dev/ttyS3 | UART3_M1 (TX GPIO1_D0, RX GPIO1_D1) |
-| `FC_BAUD` | (empty) | 115200 for msp, 420000 for crsf |
+| `FC_BAUD` | (empty) | 115200 for msp and robot, 420000 for crsf |
 | `FC_OSD_UART` | (empty) | mode B: second UART with MSP DisplayPort, e.g. /dev/ttyS4 |
 | `FC_RATE` | (empty) | RC frames/s to the FC: 50 (msp) / 100 (crsf) |
 | `FC_AI_SWITCH_CH` | 0 | 1-based switch channel that enables AI; 0 = AI never |
 | `FC_AI_SWITCH_SRC` | fc | mode A: read the switch from the FC's receiver (`fc`) or the pilot (`pilot`) |
 | `FC_AI_CHANNELS` | 1,2,4 | channels AI may drive (AETR roll, pitch, yaw); never the arm or switch channel |
 | `FC_ARM_CH` | 5 | arm channel (AUX1), never driven by AI |
-| `FC_AI_HOLD` | 0 | mode B: 1 = an enabled AI keeps flying when the pilot link drops |
+| `FC_AI_HOLD` | 0 | mode B and robot: 1 = an enabled AI keeps driving when the pilot link drops |
 | `FC_AI_ADDR` / `FC_AI_TM_ADDR` | 127.0.0.1:5621 / :5624 | AI RC input / telemetry copy |
 | `FC_STREAM_UP` / `FC_STREAM_DOWN` / `FC_MCS` | 0xc1 / 0x41 / 1 | radio streams and downlink MCS |
 

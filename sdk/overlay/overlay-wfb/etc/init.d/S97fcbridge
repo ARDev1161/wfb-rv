@@ -1,5 +1,5 @@
 #!/bin/sh
-# Flight controller link (fcbridge). Settings: FC_* in /etc/wfb/wfb.conf, overrides in
+# Flight controller link (fcbridge), or a robot base (robotlink, FC_LINK=robot). Settings: FC_* in /etc/wfb/wfb.conf, overrides in
 # /userdata/wfb/wfb.conf. Radio streams are started by S95wfb. Log: /tmp/fcbridge.log
 
 CONF=/etc/wfb/wfb.conf
@@ -10,9 +10,20 @@ LOG=/tmp/fcbridge.log
 [ -f "$CONF" ] && . "$CONF"
 [ -f "$USER_CONF" ] && . "$USER_CONF"
 
+# FC_LINK=robot: a robot base controller on the same UART, text lines (robotlink, docs/robot.md)
+start_robot() {
+	mkdir -p /var/run/wfb
+	args="-d $FC_UART -b ${FC_BAUD:-115200} -u 127.0.0.1:5620 -t 127.0.0.1:5623 -a $FC_AI_ADDR"
+	[ -n "$FC_AI_TM_ADDR" ] && args="$args -T $FC_AI_TM_ADDR"
+	[ "${FC_AI_HOLD:-0}" = 1 ] && args="$args -H"
+	start-stop-daemon -S -b -m -p "$PID" -x /bin/sh -- -c "exec /usr/bin/robotlink $args >>$LOG 2>&1"
+	echo "robotlink: started (robot base on $FC_UART, log $LOG)"
+}
+
 start() {
 	case "${FC_LINK:-off}" in
 	msp|crsf) ;;
+	robot) start_robot; return ;;
 	*) echo "fcbridge: FC_LINK=${FC_LINK:-off}, not started"; return 0 ;;
 	esac
 	mkdir -p /var/run/wfb

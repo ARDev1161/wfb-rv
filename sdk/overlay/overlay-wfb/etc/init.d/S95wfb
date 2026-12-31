@@ -98,7 +98,7 @@ start_tunnel() {
 
 # flight controller link streams: pilot RC in -> fcbridge (udp 5620), telemetry/OSD out (udp 5623)
 start_fc() {
-	case "${FC_LINK:-off}" in msp|crsf) ;; *) return 0 ;; esac
+	case "${FC_LINK:-off}" in msp|crsf|robot) ;; *) return 0 ;; esac
 	start-stop-daemon -S -b -m -p "$PIDDIR/rx_fc.pid" -x /usr/bin/wfb_rx -- \
 		-p "$((FC_STREAM_UP))" -c 127.0.0.1 -u 5620 -K "$KEY" \
 		-i "$((WFB_LINK_ID))" -l 1000 -R "$RX_SMALL_BUF" "$WLAN"

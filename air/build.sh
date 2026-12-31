@@ -66,6 +66,11 @@ echo "=== fcbridge"
 	"$REPO"/air/fcbridge/{fcbridge,crsf,msp,mux,uart}.c -lm
 "${KCROSS}strip" "$OUT/bin/fcbridge"
 
+echo "=== robotlink"
+"${KCROSS}gcc" -O2 -Wall -Wextra -o "$OUT/bin/robotlink" \
+	"$REPO"/air/robot/robotlink.c "$REPO"/air/fcbridge/uart.c
+"${KCROSS}strip" "$OUT/bin/robotlink"
+
 echo "=== result"
 ls -la "$OUT/lib/modules" "$OUT/bin"
 file "$OUT/bin/wfb_tx" "$OUT/lib/modules/8812au.ko"
