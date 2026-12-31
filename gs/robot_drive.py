@@ -13,10 +13,12 @@ Keyboard: W/S or Up/Down = speed +/- one step, A/D or Left/Right = turn left/rig
 Space = stop (V 0 0), X = STOP (also clears a latched fault on the base), I = allow/forbid AI
 control on the air unit, Q = quit. Joystick: --axis-v / --axis-w pick the axes (stick up = forward,
 stick right = turn right), the keyboard keys still work.
-SpaceMouse (--spnav, read from the spacenavd socket, spacenavd keeps running): slide the cap along
-x (right = forward) = speed, twist it = turn, let go = stop; button 1 = stop, button 2 = STOP.
---spnav-v / --spnav-w pick other axes (x y z rx ry rz, "-" in front reverses one: --spnav-v=-z); if a direction
-comes out reversed, --invert-v / --invert-w also work.
+SpaceMouse (--spnav, read from the spacenavd socket, spacenavd keeps running): push the cap
+forward/back (device Y) = speed, twist it (around device Z) = turn, let go = stop; button 1 = stop,
+button 2 = STOP. The console shows the raw spnav axes. Note spacenavd's names differ from the
+device's: spnav x right, y UP, z towards the user, so device Y forward = spnav -z and a twist around
+the vertical axis = spnav ry. --spnav-v / --spnav-w pick other spnav axes (x y z rx ry rz, "-" in
+front reverses one, written with =: --spnav-v=x); --invert-v / --invert-w also work.
 
 If the link drops, the base stops by itself 250 ms after the last command it got.
 Standard library only.
@@ -66,12 +68,13 @@ class SpaceNav:
             raise ValueError("spnav axis must be one of %s (optionally with -), got %r" % (" ".join(cls.AXES), spec))
         return cls.AXES.index(name), sign
 
-    def __init__(self, path, scale, timeout, v_axis="x", w_axis="ry"):
+    def __init__(self, path, scale, timeout, v_axis="-z", w_axis="ry"):
         self.v_axis = self.axis(v_axis)
         self.w_axis = self.axis(w_axis)
         self.scale = scale
         self.timeout = timeout
         self.motion = (0,) * 6
+        self.last = (0,) * 6
         self.at = 0.0
         self.buttons = []
         self.ok = True
@@ -101,6 +104,7 @@ class SpaceNav:
         """(v, w) in -1..1 (forward, turn left) and the buttons pressed since the last call."""
         with self.lock:
             m, at, b, self.buttons = self.motion, self.at, self.buttons, []
+        self.last = m if self.ok and time.monotonic() - at <= self.timeout else (0,) * 6
         if not self.ok or time.monotonic() - at > self.timeout:
             return 0.0, 0.0, b
         clip = lambda x: max(-1.0, min(1.0, x / self.scale))
@@ -232,6 +236,9 @@ def main(scr, a):
             scr.addstr(8, 0, "air unit: NO LINK (wfb-gs.sh running? FC_LINK=robot on the board?)",
                        curses.A_BOLD | curses.A_REVERSE)
         scr.addstr(10, 0, "W/S speed  A/D turn  Space stop  X STOP+clear fault  I AI on/off")
+        if spn:
+            scr.addstr(12, 0, "spnav   : " + "  ".join("%s %+4d" % (n, x) for n, x in zip(SpaceNav.AXES, spn.last))
+                       + "   (speed %s, turn %s)" % (a.spnav_v, a.spnav_w))
         if msg:
             scr.addstr(11, 0, msg)
         scr.refresh()
@@ -257,8 +264,8 @@ if __name__ == "__main__":
     ap.add_argument("--joy-keys", action="store_true", help="keyboard steps stay when the stick is centred")
     ap.add_argument("--spnav", action="store_true", help="drive with a SpaceMouse through spacenavd")
     ap.add_argument("--spnav-sock", default="/run/spnav.sock")
-    ap.add_argument("--spnav-v", default="x", help="spnav axis for speed (default x: slide right = forward)")
-    ap.add_argument("--spnav-w", default="ry", help="spnav axis for turning (default ry: twist left = turn left)")
+    ap.add_argument("--spnav-v", default="-z", help="spnav axis for speed (default -z: push the cap forward)")
+    ap.add_argument("--spnav-w", default="ry", help="spnav axis for turning (default ry: twist around the vertical, left = turn left)")
     ap.add_argument("--spnav-scale", type=float, default=350.0, help="spnav value for full speed (default 350)")
     ap.add_argument("--spnav-timeout", type=float, default=1.0,
                     help="stop if spacenavd sends no motion for this many seconds (default 1)")
