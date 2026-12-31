@@ -15,10 +15,10 @@ control on the air unit, Q = quit. Joystick: --axis-v / --axis-w pick the axes (
 stick right = turn right), the keyboard keys still work.
 SpaceMouse (--spnav, read from the spacenavd socket, spacenavd keeps running): push the cap
 forward/back (device Y) = speed, twist it (around device Z) = turn, let go = stop; button 1 = stop,
-button 2 = STOP. The console shows the raw spnav axes. Note spacenavd's names differ from the
-device's: spnav x right, y UP, z towards the user, so device Y forward = spnav -z and a twist around
-the vertical axis = spnav ry. --spnav-v / --spnav-w pick other spnav axes (x y z rx ry rz, "-" in
-front reverses one, written with =: --spnav-v=x); --invert-v / --invert-w also work.
+button 2 = STOP. The console shows the raw spnav axes. Defaults measured on a SpaceMouse Wireless
+(BT): forward = y +176, twist left = rz +176. spacenavd can swap/invert axes in its config, so if
+yours differ, read them off the console and pass --spnav-v / --spnav-w (x y z rx ry rz, "-" in front
+reverses one, written with =: --spnav-v=-z) and --spnav-scale.
 
 If the link drops, the base stops by itself 250 ms after the last command it got.
 Standard library only.
@@ -54,8 +54,7 @@ SPNAV_EVENT = struct.Struct("<8i")  # spacenavd protocol 0: type, x y z rx ry rz
 
 
 class SpaceNav:
-    """SpaceMouse through spacenavd's unix socket. spnav axes: x right, y up, z towards the user,
-    rotations right-handed, so pushing the cap away is -z and twisting it left (CCW) is +ry."""
+    """SpaceMouse through spacenavd's unix socket (protocol 0: 32-byte events)."""
 
     AXES = ("x", "y", "z", "rx", "ry", "rz")
 
@@ -68,7 +67,7 @@ class SpaceNav:
             raise ValueError("spnav axis must be one of %s (optionally with -), got %r" % (" ".join(cls.AXES), spec))
         return cls.AXES.index(name), sign
 
-    def __init__(self, path, scale, timeout, v_axis="-z", w_axis="ry"):
+    def __init__(self, path, scale, timeout, v_axis="y", w_axis="rz"):
         self.v_axis = self.axis(v_axis)
         self.w_axis = self.axis(w_axis)
         self.scale = scale
@@ -264,9 +263,9 @@ if __name__ == "__main__":
     ap.add_argument("--joy-keys", action="store_true", help="keyboard steps stay when the stick is centred")
     ap.add_argument("--spnav", action="store_true", help="drive with a SpaceMouse through spacenavd")
     ap.add_argument("--spnav-sock", default="/run/spnav.sock")
-    ap.add_argument("--spnav-v", default="-z", help="spnav axis for speed (default -z: push the cap forward)")
-    ap.add_argument("--spnav-w", default="ry", help="spnav axis for turning (default ry: twist around the vertical, left = turn left)")
-    ap.add_argument("--spnav-scale", type=float, default=350.0, help="spnav value for full speed (default 350)")
+    ap.add_argument("--spnav-v", default="y", help="spnav axis for speed (default y: push the cap forward)")
+    ap.add_argument("--spnav-w", default="rz", help="spnav axis for turning (default rz: twist left = turn left)")
+    ap.add_argument("--spnav-scale", type=float, default=176.0, help="spnav value for full speed / full turn (default 176)")
     ap.add_argument("--spnav-timeout", type=float, default=1.0,
                     help="stop if spacenavd sends no motion for this many seconds (default 1)")
     a = ap.parse_args()
