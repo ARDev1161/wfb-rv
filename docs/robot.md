@@ -68,6 +68,13 @@ the base, `bad` is rejected lines, `drops` is UART write failures.
 
 ## Driving from the PC
 
+All in one terminal: `gs/robot.sh` starts the ground station (asks for the sudo password), the
+video window and the drive console; Q in the console closes everything again. Options go through
+to `robot_drive.py` (`gs/robot.sh --spnav`); a ground station that is already running is reused.
+Logs: `/tmp/robot-gs.log`, `/tmp/robot-video.log`.
+
+Or by hand, each in its own terminal:
+
 ```bash
 sudo gs/wfb-gs.sh                          # as usual
 gs/robot_drive.py                          # keyboard
